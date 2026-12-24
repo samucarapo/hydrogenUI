@@ -1,49 +1,67 @@
 # Hydrogen UI
 
-Biblioteca de interface gráfica em Luau para scripts no Roblox, derivada do **Rayfield Interface Suite** [cite: 2, 4].
+Biblioteca de interface gráfica desenvolvida em Luau para scripts do Roblox, baseada no **Rayfield Interface Suite**.
 
-- **Trabalho original:** Copyright 2023 Sirius Software Ltd. (Apache License, Version 2.0) [cite: 4]
-- **Modificação:** `samucarapo` [cite: 4]
+- **Projeto original:** Rayfield Interface Suite
+- **Copyright original:** © 2023 Sirius Software Ltd.
+- **Licença original:** Apache License 2.0
+- **Modificado e mantido por:** [samucarapo](https://github.com/samucarapo)
 
 ## Estrutura do repositório
 
-- `Hydrogen_ui.lua` — código-fonte principal da biblioteca [cite: 4]
-- `assets/` — sprites e imagens PNG utilizadas pela interface [cite: 4]
-- `LICENSE` — licença Apache-2.0 do projeto original
+```text
+hydrogenUI/
+├── Hydrogen_ui.lua
+├── assets/
+└── LICENSE
+```
 
-## Uso rápido
+- `Hydrogen_ui.lua` — código-fonte principal da biblioteca.
+- `assets/` — sprites, imagens e outros recursos gráficos utilizados pela interface.
+- `LICENSE` — termos da licença Apache 2.0.
+
+## Instalação e uso
+
+Carregue a biblioteca diretamente pelo GitHub:
 
 ```lua
-local Hydrogen = loadstring(game:HttpGet("https://raw.githubusercontent.com/samucarapo/hydrogenUI/main/Hydrogen_ui.lua"))()
+local Hydrogen = loadstring(game:HttpGet(
+    "https://raw.githubusercontent.com/samucarapo/hydrogenUI/main/Hydrogen_ui.lua"
+))()
 
 local Window = Hydrogen:CreateWindow({
-	Name = "Hydrogen UI",
-	LoadingTitle = "Hydrogen UI",
-	LoadingSubtitle = "modification by samucarapo",
-	Theme = "Hydrogen",
-	ConfigurationSaving = {
-		Enabled = true,
-		FolderName = "HydrogenUI",
-		FileName = "Config",
-	},
-	KeySystem = false,
+    Name = "Hydrogen UI",
+    LoadingTitle = "Hydrogen UI",
+    LoadingSubtitle = "Modification by samucarapo",
+    Theme = "Hydrogen",
+
+    ConfigurationSaving = {
+        Enabled = true,
+        FolderName = "HydrogenUI",
+        FileName = "Config",
+    },
+
+    KeySystem = false,
 })
 
 local Tab = Window:CreateTab("Main", 0)
 
 Tab:CreateButton({
-	Name = "Notificar",
-	Callback = function()
-		Hydrogen:Notify({
-			Title = "Hydrogen UI",
-			Content = "Pronto.",
-			Duration = 3,
-		})
-	end,
+    Name = "Notificar",
+
+    Callback = function()
+        Hydrogen:Notify({
+            Title = "Hydrogen UI",
+            Content = "Pronto.",
+            Duration = 3,
+        })
+    end,
 })
 ```
 
 ## Temas disponíveis
+
+A biblioteca disponibiliza os seguintes temas:
 
 - `Default`
 - `Hydrogen`
@@ -52,19 +70,35 @@ Tab:CreateButton({
 - `Amethyst`
 - `DarkBlue`
 
-## Flags globais (`getgenv`)
+Para selecionar um tema, utilize a propriedade `Theme` durante a criação da janela.
 
-- `HYDROGEN_SECURE` — silencia logs e restringe carregamento de assets remotos [cite: 4]
-- `HYDROGEN_ASSET_ID` — define um ID alternativo para o container da UI [cite: 4]
-- `DISABLE_HYDROGEN_REQUESTS` — desativa o download automático de assets para o sistema de arquivos [cite: 4]
-- `HYDROGEN_ASSETS` — tabela opcional para sobrescrever URIs de assets específicos [cite: 4]
+## Configurações globais
 
-## Alterações em relação ao Rayfield
+O Hydrogen UI oferece configurações globais acessíveis por `getgenv()`:
 
-- Identidade, pastas (`HydrogenUI/`) e extensão de configuração (`.hdui`) adaptadas para o Hydrogen UI [cite: 4].
-- Prioridade de carregamento de `assets/` e `icons.lua` a partir de `samucarapo/hydrogenUI`, com fallback para o repositório original [cite: 4].
-- Remoção de telemetria externa e integrações auxiliares não necessárias no fork [cite: 3, 4].
+| Variável | Descrição |
+|---|---|
+| `HYDROGEN_SECURE` | Silencia logs e restringe o carregamento de assets remotos. |
+| `HYDROGEN_ASSET_ID` | Define um ID alternativo para o container da interface. |
+| `DISABLE_HYDROGEN_REQUESTS` | Desativa o download automático de assets para o sistema de arquivos. |
+| `HYDROGEN_ASSETS` | Permite sobrescrever URIs de assets específicos por meio de uma tabela. |
+
+Essas configurações são opcionais e dependem do ambiente de execução.
+
+## Modificações em relação ao Rayfield
+
+O Hydrogen UI preserva a estrutura e a API de utilização do projeto original, introduzindo modificações próprias:
+
+- **Identidade visual:** adaptação da identidade, nomenclatura e tema para Hydrogen UI.
+- **Armazenamento:** diretório de configurações próprio (`HydrogenUI/`) e extensão de arquivo `.hdui`.
+- **Assets:** prioridade para carregamento de recursos do repositório `samucarapo/hydrogenUI`, com fallback para o repositório original.
+- **Código:** remoção de telemetria externa e integrações auxiliares consideradas desnecessárias.
+- **Configuração:** implementação de flags globais específicas para controlar o comportamento da biblioteca.
 
 ## Licença
 
-Este projeto é distribuído sob a **Apache License, Version 2.0**. Consulte o arquivo `LICENSE` para os termos completos.
+Este projeto utiliza a **Apache License, Version 2.0**, mantendo os termos aplicáveis ao código derivado do Rayfield Interface Suite.
+
+Consulte o arquivo [`LICENSE`](LICENSE) para acessar o texto completo da licença.
+
+Os créditos e avisos de copyright do projeto original devem ser preservados conforme os termos da licença.
