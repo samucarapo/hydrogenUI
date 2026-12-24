@@ -1,4 +1,4 @@
--- HydrogenBundle.lua v2.1 — Complete Single-File Roblox LuaU Executor UI Library
+-- HydrogenBundle.lua v2.2 — Complete Single-File Roblox LuaU Executor UI Library
 local HydrogenBundle = {}
 
 local Modules = {}
@@ -2317,6 +2317,15 @@ Modules["Window"] = function()
 		return x, y
 	end
 
+	local function clampPos(x: number, y: number, w: number, h: number, anchorX: number, anchorY: number)
+		local vpX, vpY = resolveViewportSize()
+		local minX = w * anchorX
+		local maxX = math.max(minX, vpX - w * (1 - anchorX))
+		local minY = h * anchorY
+		local maxY = math.max(minY, vpY - h * (1 - anchorY))
+		return math.clamp(x, minX, maxX), math.clamp(y, minY, maxY)
+	end
+
 	function Window.new(core, config: table)
 		config = config or {}
 		local self = setmetatable({}, Window)
@@ -2341,6 +2350,9 @@ Modules["Window"] = function()
 		gui.IgnoreGuiInset = true
 		gui.DisplayOrder = 999999
 		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		pcall(function()
+			(gui :: any).ClipToDeviceSafeArea = false
+		end)
 		gui.Parent = Compatibility.GetGuiParent()
 		self._gui = gui
 
@@ -2513,16 +2525,21 @@ Modules["Window"] = function()
 		minBtn.MouseButton1Click:Connect(function() self:SetVisibility(false) end)
 		closeBtn.MouseButton1Click:Connect(function() self:Unload() end)
 
-		-- Dragging da janela
-		local dragging, dragStart, startPos = false, Vector2.zero, UDim2.new()
-		local floatDragging, floatStart, floatStartPos, floatMoved = false, Vector2.zero, UDim2.new(), false
+		-- Dragging da janela e do botão flutuante com origem em pixels reais + clamp
+		local dragging, dragStart, dragOriginPx = false, Vector2.zero, Vector2.zero
+		local floatDragging, floatStart, floatOriginPx, floatMoved = false, Vector2.zero, Vector2.zero, false
 		local uis = Compatibility.Services.UserInputService
 
 		topbar.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				dragging = true
 				dragStart = input.Position
-				startPos = main.Position
+				local absPos = main.AbsolutePosition
+				local absSize = main.AbsoluteSize
+				dragOriginPx = Vector2.new(
+					absPos.X + absSize.X * main.AnchorPoint.X,
+					absPos.Y + absSize.Y * main.AnchorPoint.Y
+				)
 			end
 		end)
 
@@ -2531,7 +2548,8 @@ Modules["Window"] = function()
 				floatDragging = true
 				floatMoved = false
 				floatStart = input.Position
-				floatStartPos = floatBtn.Position
+				local absPos = floatBtn.AbsolutePosition
+				floatOriginPx = Vector2.new(absPos.X, absPos.Y)
 			end
 		end)
 
@@ -2545,11 +2563,27 @@ Modules["Window"] = function()
 			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
 				if dragging then
 					local delta = input.Position - dragStart
-					main.Position = UDim2.fromOffset(startPos.X.Offset + delta.X, startPos.Y.Offset + delta.Y)
+					local cx, cy = clampPos(
+						dragOriginPx.X + delta.X,
+						dragOriginPx.Y + delta.Y,
+						math.max(main.AbsoluteSize.X, 320),
+						math.max(main.AbsoluteSize.Y, 220),
+						main.AnchorPoint.X,
+						main.AnchorPoint.Y
+					)
+					main.Position = UDim2.fromOffset(cx, cy)
 				elseif floatDragging then
 					local delta = input.Position - floatStart
 					if delta.Magnitude > 6 then floatMoved = true end
-					floatBtn.Position = UDim2.fromOffset(floatStartPos.X.Offset + delta.X, floatStartPos.Y.Offset + delta.Y)
+					local cx, cy = clampPos(
+						floatOriginPx.X + delta.X,
+						floatOriginPx.Y + delta.Y,
+						floatBtn.AbsoluteSize.X,
+						floatBtn.AbsoluteSize.Y,
+						0,
+						0
+					)
+					floatBtn.Position = UDim2.fromOffset(cx, cy)
 				end
 			end
 		end)
@@ -2665,7 +2699,7 @@ Modules["Core"] = function()
 	local Window = requireModule("Window")
 
 	local Hydrogen = {
-		Version = "2.1.0",
+		Version = "2.2.0",
 		Compatibility = Compatibility,
 		_windows = {},
 		_initialized = false,
