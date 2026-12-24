@@ -1,6 +1,7 @@
 --[[
-	Hydrogen UI
-	by samucarapo % gemini
+	Hydrogen UI (modified from Rayfield Interface Suite)
+	Original work: Copyright 2023 Sirius Software Ltd. (Apache License, Version 2.0)
+	Modification by samucarapo
 ]]
 
 local secureMode = false
@@ -32,16 +33,27 @@ local HttpService = getService("HttpService")
 local RunService = getService("RunService")
 local GuiService = getService("GuiService")
 
-local HYDROGEN_COMMIT = "93a15484026fa46151d5ad9003c734fcff9303f3"
-local HYDROGEN_RAW = "https://raw.githubusercontent.com/SiriusSoftwareLtd/Rayfield/" .. HYDROGEN_COMMIT .. "/"
+local HYDROGEN_REPO_RAW = "https://raw.githubusercontent.com/samucarapo/hydrogenUI/main/"
+local HYDROGEN_ASSETS_RAW = HYDROGEN_REPO_RAW .. "assets/"
+local RAYFIELD_FALLBACK_COMMIT = "93a15484026fa46151d5ad9003c734fcff9303f3"
+local RAYFIELD_FALLBACK_RAW = "https://raw.githubusercontent.com/SiriusSoftwareLtd/Rayfield/" .. RAYFIELD_FALLBACK_COMMIT .. "/"
 
 local customAssetId: number? = nil
 local disableAssetFetch = false
+local assetOverrides: { [string]: string } = {}
 if getgenv then
 	local ok, r1 = pcall(function() return getgenv().HYDROGEN_ASSET_ID end)
 	if ok and type(r1) == "number" then customAssetId = r1 end
 	local ok2, r2 = pcall(function() return getgenv().DISABLE_HYDROGEN_REQUESTS end)
 	if ok2 and r2 then disableAssetFetch = true end
+	local ok3, tbl = pcall(function() return getgenv().HYDROGEN_ASSETS end)
+	if ok3 and type(tbl) == "table" then
+		for k, v in pairs(tbl) do
+			if type(k) == "string" and type(v) == "string" then
+				assetOverrides[tostring(k)] = v
+			end
+		end
+	end
 end
 
 local HydrogenFolder = "HydrogenUI"
@@ -146,7 +158,6 @@ local function loadWithTimeout(url: string, timeout: number?): ...any
 
 	while not done do task.wait() end
 	if coroutine.status(timer) ~= "dead" then cancelThread(timer) end
-	if not ok then warn("Hydrogen | Load failed:", url, res) end
 	return if ok then res else nil
 end
 
@@ -419,7 +430,7 @@ do
 	}
 
 	for id in pairs(assetFiles) do
-		customAssets[id] = if secureMode then "" else ("rbxassetid://" .. id)
+		customAssets[id] = assetOverrides[id] or (if secureMode then "" else ("rbxassetid://" .. id))
 	end
 
 	local hasFs = type(getcustomasset) == "function" and type(writefile) == "function" and type(makefolder) == "function" and type(isfile) == "function" and type(isfolder) == "function"
@@ -429,33 +440,43 @@ do
 		ensureFolder(assetDir)
 		local pending = 0
 		for id, fileName in pairs(assetFiles) do
-			local filePath = assetDir .. "/" .. fileName
-			local exists = callSafely(isfile, filePath)
-			if not exists then
-				pending += 1
-				task.spawn(function()
-					local url = "https://github.com/SiriusSoftwareLtd/Rayfield/blob/main/assets/" .. fileName .. "?raw=true"
-					local ok, res = pcall(requestFunc, { Url = url, Method = "GET" })
-					if ok and type(res) == "table" and (res.StatusCode == nil or res.StatusCode == 200) and type(res.Body) == "string" and res.Body:sub(1, 8) == "\137PNG\r\n\26\n" then
-						pcall(writefile, filePath, res.Body)
-					end
-					pending -= 1
-				end)
+			if not assetOverrides[id] then
+				local filePath = assetDir .. "/" .. fileName
+				local exists = callSafely(isfile, filePath)
+				if not exists then
+					pending += 1
+					task.spawn(function()
+						local urls = {
+							HYDROGEN_ASSETS_RAW .. fileName,
+							RAYFIELD_FALLBACK_RAW .. "assets/" .. fileName,
+						}
+						for _, url in ipairs(urls) do
+							local ok, res = pcall(requestFunc, { Url = url, Method = "GET" })
+							if ok and type(res) == "table" and (res.StatusCode == nil or res.StatusCode == 200) and type(res.Body) == "string" and res.Body:sub(1, 8) == "\137PNG\r\n\26\n" then
+								pcall(writefile, filePath, res.Body)
+								break
+							end
+						end
+						pending -= 1
+					end)
+				end
 			end
 		end
 		local t0 = os.clock()
 		while pending > 0 and os.clock() - t0 < 4 do task.wait(0.1) end
 		for id, fileName in pairs(assetFiles) do
-			local filePath = assetDir .. "/" .. fileName
-			if callSafely(isfile, filePath) then
-				local ok, uri = pcall(getcustomasset, filePath)
-				if ok and type(uri) == "string" then customAssets[id] = uri end
+			if not assetOverrides[id] then
+				local filePath = assetDir .. "/" .. fileName
+				if callSafely(isfile, filePath) then
+					local ok, uri = pcall(getcustomasset, filePath)
+					if ok and type(uri) == "string" and uri ~= "" then customAssets[id] = uri end
+				end
 			end
 		end
 	end
 
 	local function setImg(obj: Instance?, id: string, clearRect: boolean?)
-		if not obj or not obj:IsA("ImageLabel") and not obj:IsA("ImageButton") then return end
+		if not obj or (not obj:IsA("ImageLabel") and not obj:IsA("ImageButton")) then return end
 		local uri = customAssets[id]
 		if not uri or uri == "" then return end
 		obj.Image = uri
@@ -526,7 +547,9 @@ local dragOffset = 255
 local dragOffsetMobile = 150
 LoadingFrame.Version.Text = Release
 
-local Icons = useStudio and (script.Parent:FindFirstChild("icons") and require(script.Parent.icons)) or loadWithTimeout(HYDROGEN_RAW .. "icons.lua")
+local Icons = useStudio and (script.Parent:FindFirstChild("icons") and require(script.Parent.icons))
+	or loadWithTimeout(HYDROGEN_REPO_RAW .. "icons.lua")
+	or loadWithTimeout(RAYFIELD_FALLBACK_RAW .. "icons.lua")
 local SelectedTheme = HydrogenLibrary.Theme.Default
 
 local function resolveIcon(icon: any): (string, Vector2?, Vector2?)
@@ -986,7 +1009,7 @@ function HydrogenLibrary:CreateWindow(Settings)
 	Main.Visible = true
 	Main.BackgroundTransparency = 1
 	LoadingFrame.Title.Text = Settings.LoadingTitle or "Hydrogen UI"
-	LoadingFrame.Subtitle.Text = Settings.LoadingSubtitle or "by samucarapo % gemini"
+	LoadingFrame.Subtitle.Text = Settings.LoadingSubtitle or "modification by samucarapo"
 
 	if Settings.Icon and Settings.Icon ~= 0 and Topbar:FindFirstChild("Icon") then
 		Topbar.Icon.Visible = true
