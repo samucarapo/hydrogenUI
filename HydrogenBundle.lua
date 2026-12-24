@@ -1,4 +1,4 @@
--- HydrogenBundle.lua v2.0 — Complete Single-File Roblox LuaU Executor UI Library
+-- HydrogenBundle.lua v2.1 — Complete Single-File Roblox LuaU Executor UI Library
 local HydrogenBundle = {}
 
 local Modules = {}
@@ -385,7 +385,7 @@ Modules["Utilities"] = function()
 		shadow.Name = "DropShadow"
 		shadow.AnchorPoint = Vector2.new(0.5, 0.5)
 		shadow.Position = UDim2.new(0.5, 0, 0.5, 4)
-		shadow.Size = UDim2.new(1, 36, 1, 36)
+		shadow.Size = UDim2.new(1, 32, 1, 32)
 		shadow.BackgroundTransparency = 1
 		shadow.Image = "rbxassetid://6014261993"
 		shadow.ImageColor3 = Color3.new(0, 0, 0)
@@ -837,7 +837,7 @@ Modules["Configuration"] = function()
 end
 
 -- ============================================================================
--- Notifications.lua (Com barra de tempo animada + sombra + botões)
+-- Notifications.lua
 -- ============================================================================
 Modules["Notifications"] = function()
 	local Utilities = requireModule("Utilities")
@@ -865,6 +865,7 @@ Modules["Notifications"] = function()
 		holder.Position = UDim2.new(1, -16, 1, -16)
 		holder.Size = UDim2.new(0, 310, 1, -32)
 		holder.BackgroundTransparency = 1
+		holder.ZIndex = 100
 		holder.Parent = parentGui
 
 		local layout = Instance.new("UIListLayout")
@@ -899,6 +900,7 @@ Modules["Notifications"] = function()
 		card.BackgroundColor3 = theme.SecondaryBackground
 		card.BorderSizePixel = 0
 		card.ClipsDescendants = true
+		card.ZIndex = 101
 		card.Parent = self.Holder
 		Utilities.AddCorner(card, 10)
 		Utilities.AddStroke(card, theme.Border, 1, 0.25)
@@ -912,6 +914,7 @@ Modules["Notifications"] = function()
 		titleLbl.TextXAlignment = Enum.TextXAlignment.Left
 		titleLbl.TextColor3 = theme.Text
 		titleLbl.Text = tostring(cfg.Title or "Hydrogen")
+		titleLbl.ZIndex = 102
 		titleLbl.Parent = card
 
 		local bodyLbl = Instance.new("TextLabel")
@@ -925,6 +928,7 @@ Modules["Notifications"] = function()
 		bodyLbl.TextYAlignment = Enum.TextYAlignment.Top
 		bodyLbl.TextColor3 = theme.SecondaryText
 		bodyLbl.Text = tostring(cfg.Content or "")
+		bodyLbl.ZIndex = 102
 		bodyLbl.Parent = card
 
 		local progressBg = Instance.new("Frame")
@@ -933,12 +937,14 @@ Modules["Notifications"] = function()
 		progressBg.Size = UDim2.new(1, 0, 0, 3)
 		progressBg.BackgroundColor3 = theme.Border
 		progressBg.BorderSizePixel = 0
+		progressBg.ZIndex = 102
 		progressBg.Parent = card
 
 		local progressFill = Instance.new("Frame")
 		progressFill.Size = UDim2.new(1, 0, 1, 0)
 		progressFill.BackgroundColor3 = accent
 		progressFill.BorderSizePixel = 0
+		progressFill.ZIndex = 103
 		progressFill.Parent = progressBg
 
 		table.insert(self.Active, card)
@@ -967,7 +973,7 @@ Modules["Notifications"] = function()
 end
 
 -- ============================================================================
--- Elements.lua (Hover, Thumb Slider, Visual SV+Hue ColorPicker, Polimento UX)
+-- Elements.lua
 -- ============================================================================
 Modules["Elements"] = function()
 	local UserInputService = game:GetService("UserInputService")
@@ -1361,7 +1367,9 @@ Modules["Elements"] = function()
 			fill.BackgroundColor3 = t.Accent
 		end
 
+		numBox.Focused:Connect(function() InputManager:SetInputLock(true) end)
 		numBox.FocusLost:Connect(function()
+			InputManager:SetInputLock(false)
 			if el._disabled then return end
 			local parsed = tonumber((numBox.Text:gsub("[^%d%.%-]", "")))
 			if parsed then el:Set(parsed) else updateVisual(el._value) end
@@ -1530,6 +1538,8 @@ Modules["Elements"] = function()
 			expanded = not expanded
 			Animations.Fast(card, { Size = UDim2.new(1, -6, 0, expanded and 210 or 46) })
 		end)
+		searchBox.Focused:Connect(function() InputManager:SetInputLock(true) end)
+		searchBox.FocusLost:Connect(function() InputManager:SetInputLock(false) end)
 		searchBox:GetPropertyChangedSignal("Text"):Connect(function() rebuildOptions(searchBox.Text) end)
 
 		refreshLabel()
@@ -1667,7 +1677,6 @@ Modules["Elements"] = function()
 		return attachElementBase(el, card, tab, config)
 	end
 
-	-- Visual SV + Hue Interactive ColorPicker
 	function Elements.CreateColorPicker(tab, config: table)
 		config = config or {}
 		local theme = tab._window:GetTheme()
@@ -1696,7 +1705,6 @@ Modules["Elements"] = function()
 		preview.Parent = card
 		Utilities.AddCorner(preview, 6)
 
-		-- Saturation/Value Canvas
 		local svBox = Instance.new("Frame")
 		svBox.Position = UDim2.new(0, 14, 0, 38)
 		svBox.Size = UDim2.new(1, -56, 0, 96)
@@ -1733,7 +1741,6 @@ Modules["Elements"] = function()
 		Utilities.AddCorner(svCursor, 6)
 		Utilities.AddStroke(svCursor, Color3.new(1, 1, 1), 2, 0)
 
-		-- Hue Bar
 		local hueBar = Instance.new("Frame")
 		hueBar.AnchorPoint = Vector2.new(1, 0)
 		hueBar.Position = UDim2.new(1, -14, 0, 38)
@@ -1786,7 +1793,7 @@ Modules["Elements"] = function()
 		local el = { _value = initialColor }
 		local draggingSV, draggingHue = false, false
 
-		local function syncColor()
+		local function syncColor(fireCallback: boolean?)
 			local c = Color3.fromHSV(h, s, v)
 			el._value = c
 			svBox.BackgroundColor3 = Color3.fromHSV(h, 1, 1)
@@ -1795,13 +1802,13 @@ Modules["Elements"] = function()
 			preview.BackgroundColor3 = c
 			hexBox.Text = Utilities.Color3ToHex(c)
 			rgbBox.Text = ("%d, %d, %d"):format(math.round(c.R * 255), math.round(c.G * 255), math.round(c.B * 255))
-			if type(config.Callback) == "function" then pcall(config.Callback, c) end
+			if fireCallback and type(config.Callback) == "function" then pcall(config.Callback, c) end
 		end
 
 		function el:Set(newColor: Color3)
 			if self._destroyed or typeof(newColor) ~= "Color3" then return end
 			h, s, v = Color3.toHSV(newColor)
-			syncColor()
+			syncColor(true)
 		end
 		function el:_applyTheme(t)
 			card.BackgroundColor3 = t.SecondaryBackground
@@ -1818,14 +1825,14 @@ Modules["Elements"] = function()
 				draggingSV = true
 				s = Utilities.Clamp((input.Position.X - svBox.AbsolutePosition.X) / math.max(svBox.AbsoluteSize.X, 1), 0, 1)
 				v = 1 - Utilities.Clamp((input.Position.Y - svBox.AbsolutePosition.Y) / math.max(svBox.AbsoluteSize.Y, 1), 0, 1)
-				syncColor()
+				syncColor(false)
 			end
 		end)
 		hueBar.InputBegan:Connect(function(input)
 			if not el._disabled and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
 				draggingHue = true
 				h = Utilities.Clamp((input.Position.Y - hueBar.AbsolutePosition.Y) / math.max(hueBar.AbsoluteSize.Y, 1), 0, 1)
-				syncColor()
+				syncColor(false)
 			end
 		end)
 		local c1 = UserInputService.InputChanged:Connect(function(input)
@@ -1834,26 +1841,41 @@ Modules["Elements"] = function()
 				if draggingSV then
 					s = Utilities.Clamp((input.Position.X - svBox.AbsolutePosition.X) / math.max(svBox.AbsoluteSize.X, 1), 0, 1)
 					v = 1 - Utilities.Clamp((input.Position.Y - svBox.AbsolutePosition.Y) / math.max(svBox.AbsoluteSize.Y, 1), 0, 1)
-					syncColor()
+					syncColor(false)
 				elseif draggingHue then
 					h = Utilities.Clamp((input.Position.Y - hueBar.AbsolutePosition.Y) / math.max(hueBar.AbsoluteSize.Y, 1), 0, 1)
-					syncColor()
+					syncColor(false)
 				end
 			end
 		end)
 		local c2 = UserInputService.InputEnded:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-				draggingSV = false
-				draggingHue = false
+				if draggingSV or draggingHue then
+					draggingSV = false
+					draggingHue = false
+					syncColor(true)
+				end
 			end
 		end)
+		hexBox.Focused:Connect(function() InputManager:SetInputLock(true) end)
 		hexBox.FocusLost:Connect(function()
+			InputManager:SetInputLock(false)
 			local parsed = Utilities.HexToColor3(hexBox.Text)
-			if parsed then el:Set(parsed) else syncColor() end
+			if parsed then el:Set(parsed) else syncColor(false) end
+		end)
+		rgbBox.Focused:Connect(function() InputManager:SetInputLock(true) end)
+		rgbBox.FocusLost:Connect(function()
+			InputManager:SetInputLock(false)
+			local r, g, b = rgbBox.Text:match("(%d+)%s*,%s*(%d+)%s*,%s*(%d+)")
+			if r and g and b then
+				el:Set(Color3.fromRGB(Utilities.Clamp(tonumber(r), 0, 255), Utilities.Clamp(tonumber(g), 0, 255), Utilities.Clamp(tonumber(b), 0, 255)))
+			else
+				syncColor(false)
+			end
 		end)
 		el._cleanup = function() c1:Disconnect(); c2:Disconnect() end
 
-		syncColor()
+		syncColor(false)
 		return attachElementBase(el, card, tab, config)
 	end
 
@@ -2148,7 +2170,7 @@ Modules["Elements"] = function()
 end
 
 -- ============================================================================
--- Tabs.lua (Indicador lateral animado + UX limpa)
+-- Tabs.lua
 -- ============================================================================
 Modules["Tabs"] = function()
 	local Utilities = requireModule("Utilities")
@@ -2271,7 +2293,7 @@ Modules["Tabs"] = function()
 end
 
 -- ============================================================================
--- Window.lua (DropShadow + Botão Flutuante Mobile + Responsividade)
+-- Window.lua
 -- ============================================================================
 Modules["Window"] = function()
 	local Compatibility = requireModule("Compatibility")
@@ -2286,6 +2308,14 @@ Modules["Window"] = function()
 
 	local Window = {}
 	Window.__index = Window
+
+	local function resolveViewportSize()
+		local cam = workspace.CurrentCamera
+		local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+		local x = vp.X > 0 and vp.X or 1280
+		local y = vp.Y > 0 and vp.Y or 720
+		return x, y
+	end
 
 	function Window.new(core, config: table)
 		config = config or {}
@@ -2308,49 +2338,47 @@ Modules["Window"] = function()
 		local gui = Instance.new("ScreenGui")
 		gui.Name = "HydrogenUI_" .. tostring(config.Name or "Window")
 		gui.ResetOnSpawn = false
+		gui.IgnoreGuiInset = true
+		gui.DisplayOrder = 999999
 		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 		gui.Parent = Compatibility.GetGuiParent()
 		self._gui = gui
 
 		self._notifications = Notifications.new(gui, function() return self._theme end)
 
-		-- Tamanho responsivo (funciona bem em celular e PC)
-		local cam = workspace.CurrentCamera
-		local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
-		local winW = math.clamp(math.floor(vp.X * 0.85), 420, 640)
-		local winH = math.clamp(math.floor(vp.Y * 0.78), 320, 440)
+		local vpX, vpY = resolveViewportSize()
+		local winW = math.clamp(math.floor(vpX * 0.85), 360, 640)
+		local winH = math.clamp(math.floor(vpY * 0.78), 260, 440)
 
 		local main = Instance.new("Frame")
 		main.Name = "MainWindow"
 		main.AnchorPoint = Vector2.new(0.5, 0.5)
-		main.Position = UDim2.new(0.5, 0, 0.5, 0)
-		main.Size = UDim2.new(0, winW, 0, winH)
+		main.Position = UDim2.fromScale(0.5, 0.5)
+		main.Size = UDim2.fromOffset(winW, winH)
 		main.BackgroundColor3 = self._theme.Background
 		main.BorderSizePixel = 0
+		main.ZIndex = 10
 		main.Parent = gui
 		Utilities.AddCorner(main, 12)
 		local mainStroke = Utilities.AddStroke(main, self._theme.Border, 1, 0.2)
 		Utilities.AddDropShadow(main)
 		self._main = main
 
-		-- Botão Flutuante (mobile / reabrir fácil)
+		-- Botão flutuante arrastável (mobile e desktop)
 		local floatBtn = Instance.new("TextButton")
 		floatBtn.Name = "HydrogenFloat"
-		floatBtn.Position = UDim2.new(0, 18, 0.45, 0)
-		floatBtn.Size = UDim2.new(0, 44, 0, 44)
+		floatBtn.Position = UDim2.fromOffset(18, math.floor(vpY * 0.45))
+		floatBtn.Size = UDim2.fromOffset(46, 46)
 		floatBtn.BackgroundColor3 = self._theme.SecondaryBackground
 		floatBtn.Font = Enum.Font.GothamBold
 		floatBtn.TextSize = 18
 		floatBtn.TextColor3 = self._theme.Accent
 		floatBtn.Text = "H"
 		floatBtn.Visible = false
+		floatBtn.ZIndex = 90
 		floatBtn.Parent = gui
-		Utilities.AddCorner(floatBtn, 22)
+		Utilities.AddCorner(floatBtn, 23)
 		Utilities.AddStroke(floatBtn, self._theme.Accent, 1.5, 0.2)
-
-		floatBtn.MouseButton1Click:Connect(function()
-			self:SetVisibility(true)
-		end)
 		self._floatBtn = floatBtn
 
 		-- Topbar
@@ -2358,6 +2386,7 @@ Modules["Window"] = function()
 		topbar.Size = UDim2.new(1, 0, 0, 46)
 		topbar.BackgroundColor3 = self._theme.SecondaryBackground
 		topbar.BorderSizePixel = 0
+		topbar.ZIndex = 12
 		topbar.Parent = main
 		Utilities.AddCorner(topbar, 12)
 		self._topbar = topbar
@@ -2368,14 +2397,16 @@ Modules["Window"] = function()
 		topFix.Size = UDim2.new(1, 0, 0, 12)
 		topFix.BackgroundColor3 = self._theme.SecondaryBackground
 		topFix.BorderSizePixel = 0
+		topFix.ZIndex = 11
 		topFix.Parent = topbar
 
 		local accentDot = Instance.new("Frame")
 		accentDot.AnchorPoint = Vector2.new(0, 0.5)
 		accentDot.Position = UDim2.new(0, 14, 0.5, 0)
-		accentDot.Size = UDim2.new(0, 10, 0, 10)
+		accentDot.Size = UDim2.fromOffset(10, 10)
 		accentDot.BackgroundColor3 = self._theme.Accent
 		accentDot.BorderSizePixel = 0
+		accentDot.ZIndex = 13
 		accentDot.Parent = topbar
 		Utilities.AddCorner(accentDot, 5)
 
@@ -2388,19 +2419,21 @@ Modules["Window"] = function()
 		titleLbl.TextXAlignment = Enum.TextXAlignment.Left
 		titleLbl.TextColor3 = self._theme.Text
 		titleLbl.Text = tostring(config.Name or "Hydrogen")
+		titleLbl.ZIndex = 13
 		titleLbl.Parent = topbar
 		self._titleLbl = titleLbl
 
 		local searchBox = Instance.new("TextBox")
 		searchBox.AnchorPoint = Vector2.new(1, 0.5)
 		searchBox.Position = UDim2.new(1, -86, 0.5, 0)
-		searchBox.Size = UDim2.new(0, 130, 0, 26)
+		searchBox.Size = UDim2.fromOffset(130, 26)
 		searchBox.BackgroundColor3 = self._theme.Background
 		searchBox.Font = Enum.Font.Gotham
 		searchBox.TextSize = 11
 		searchBox.TextColor3 = self._theme.Text
 		searchBox.PlaceholderText = Localization:Translate("Search")
 		searchBox.Text = ""
+		searchBox.ZIndex = 13
 		searchBox.Parent = topbar
 		Utilities.AddCorner(searchBox, 6)
 		self._searchBox = searchBox
@@ -2408,34 +2441,37 @@ Modules["Window"] = function()
 		local minBtn = Instance.new("TextButton")
 		minBtn.AnchorPoint = Vector2.new(1, 0.5)
 		minBtn.Position = UDim2.new(1, -46, 0.5, 0)
-		minBtn.Size = UDim2.new(0, 28, 0, 26)
+		minBtn.Size = UDim2.fromOffset(28, 26)
 		minBtn.BackgroundColor3 = self._theme.Background
 		minBtn.Font = Enum.Font.GothamBold
 		minBtn.TextSize = 14
 		minBtn.TextColor3 = self._theme.Text
 		minBtn.Text = "—"
+		minBtn.ZIndex = 13
 		minBtn.Parent = topbar
 		Utilities.AddCorner(minBtn, 6)
 
 		local closeBtn = Instance.new("TextButton")
 		closeBtn.AnchorPoint = Vector2.new(1, 0.5)
 		closeBtn.Position = UDim2.new(1, -12, 0.5, 0)
-		closeBtn.Size = UDim2.new(0, 28, 0, 26)
+		closeBtn.Size = UDim2.fromOffset(28, 26)
 		closeBtn.BackgroundColor3 = Color3.fromRGB(220, 38, 38)
 		closeBtn.Font = Enum.Font.GothamBold
 		closeBtn.TextSize = 12
 		closeBtn.TextColor3 = Color3.new(1, 1, 1)
 		closeBtn.Text = "X"
+		closeBtn.ZIndex = 13
 		closeBtn.Parent = topbar
 		Utilities.AddCorner(closeBtn, 6)
 
 		-- Sidebar
-		local sidebarW = math.clamp(math.floor(winW * 0.27), 130, 175)
+		local sidebarW = math.clamp(math.floor(winW * 0.27), 120, 175)
 		local sidebar = Instance.new("Frame")
-		sidebar.Position = UDim2.new(0, 0, 0, 46)
+		sidebar.Position = UDim2.fromOffset(0, 46)
 		sidebar.Size = UDim2.new(0, sidebarW, 1, -46)
 		sidebar.BackgroundColor3 = self._theme.SecondaryBackground
 		sidebar.BorderSizePixel = 0
+		sidebar.ZIndex = 11
 		sidebar.Parent = main
 		Utilities.AddCorner(sidebar, 12)
 		self._sidebar = sidebar
@@ -2444,6 +2480,7 @@ Modules["Window"] = function()
 		sidebarList.Size = UDim2.new(1, 0, 1, 0)
 		sidebarList.BackgroundTransparency = 1
 		sidebarList.ScrollBarThickness = 2
+		sidebarList.ZIndex = 12
 		sidebarList.Parent = sidebar
 		self._sidebarList = sidebarList
 
@@ -2453,12 +2490,15 @@ Modules["Window"] = function()
 		Utilities.AddPadding(sidebarList, 8, 8, 6, 6)
 
 		local contentHolder = Instance.new("Frame")
-		contentHolder.Position = UDim2.new(0, sidebarW, 0, 46)
+		contentHolder.Position = UDim2.fromOffset(sidebarW, 46)
 		contentHolder.Size = UDim2.new(1, -sidebarW, 1, -46)
 		contentHolder.BackgroundTransparency = 1
+		contentHolder.ZIndex = 11
 		contentHolder.Parent = main
 		self._contentHolder = contentHolder
 
+		searchBox.Focused:Connect(function() InputManager:SetInputLock(true) end)
+		searchBox.FocusLost:Connect(function() InputManager:SetInputLock(false) end)
 		searchBox:GetPropertyChangedSignal("Text"):Connect(function()
 			local q = string.lower(searchBox.Text)
 			for _, tab in ipairs(self._tabs) do
@@ -2470,16 +2510,14 @@ Modules["Window"] = function()
 			end
 		end)
 
-		minBtn.MouseButton1Click:Connect(function()
-			self:SetVisibility(false)
-		end)
-		closeBtn.MouseButton1Click:Connect(function()
-			self:Unload()
-		end)
+		minBtn.MouseButton1Click:Connect(function() self:SetVisibility(false) end)
+		closeBtn.MouseButton1Click:Connect(function() self:Unload() end)
 
-		-- Dragging
+		-- Dragging da janela
 		local dragging, dragStart, startPos = false, Vector2.zero, UDim2.new()
+		local floatDragging, floatStart, floatStartPos, floatMoved = false, Vector2.zero, UDim2.new(), false
 		local uis = Compatibility.Services.UserInputService
+
 		topbar.InputBegan:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				dragging = true
@@ -2487,15 +2525,39 @@ Modules["Window"] = function()
 				startPos = main.Position
 			end
 		end)
-		local dragChanged = uis.InputChanged:Connect(function(input)
-			if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-				local delta = input.Position - dragStart
-				main.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+
+		floatBtn.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				floatDragging = true
+				floatMoved = false
+				floatStart = input.Position
+				floatStartPos = floatBtn.Position
 			end
 		end)
+
+		floatBtn.MouseButton1Click:Connect(function()
+			if not floatMoved then
+				self:SetVisibility(true)
+			end
+		end)
+
+		local dragChanged = uis.InputChanged:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+				if dragging then
+					local delta = input.Position - dragStart
+					main.Position = UDim2.fromOffset(startPos.X.Offset + delta.X, startPos.Y.Offset + delta.Y)
+				elseif floatDragging then
+					local delta = input.Position - floatStart
+					if delta.Magnitude > 6 then floatMoved = true end
+					floatBtn.Position = UDim2.fromOffset(floatStartPos.X.Offset + delta.X, floatStartPos.Y.Offset + delta.Y)
+				end
+			end
+		end)
+
 		local dragEnded = uis.InputEnded:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
 				dragging = false
+				floatDragging = false
 			end
 		end)
 
@@ -2603,7 +2665,7 @@ Modules["Core"] = function()
 	local Window = requireModule("Window")
 
 	local Hydrogen = {
-		Version = "2.0.0",
+		Version = "2.1.0",
 		Compatibility = Compatibility,
 		_windows = {},
 		_initialized = false,
